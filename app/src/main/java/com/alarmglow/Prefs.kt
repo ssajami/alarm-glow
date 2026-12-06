@@ -1,0 +1,41 @@
+package com.alarmglow
+
+import android.content.Context
+
+/** Settings + a little state, stored in SharedPreferences. */
+class Prefs(ctx: Context) {
+    private val sp = ctx.getSharedPreferences("glow", Context.MODE_PRIVATE)
+
+    var stage1Min: Int
+        get() = sp.getInt("stage1", 30)
+        set(v) = sp.edit().putInt("stage1", v).apply()
+    var stage2Min: Int
+        get() = sp.getInt("stage2", 15)
+        set(v) = sp.edit().putInt("stage2", v).apply()
+    var color1: Int
+        get() = sp.getInt("color1", PRESETS[0])
+        set(v) = sp.edit().putInt("color1", v).apply()
+    var color2: Int
+        get() = sp.getInt("color2", PRESETS[1])
+        set(v) = sp.edit().putInt("color2", v).apply()
+    /** 1..100 — scales the colour's RGB. Very dim by default (AMOLED: dark pixels emit almost nothing). */
+    var strength: Int
+        get() = sp.getInt("strength", 15)
+        set(v) = sp.edit().putInt("strength", v).apply()
+    /** Trigger time of the last alarm whose glow already ran / was dismissed. Prevents re-glowing. */
+    var handledAlarmAt: Long
+        get() = sp.getLong("handled", 0L)
+        set(v) = sp.edit().putLong("handled", v).apply()
+
+    companion object {
+        val PRESETS = intArrayOf(
+            0xFF0040FF.toInt(), // blue
+            0xFF00C040.toInt(), // green
+            0xFFFF0000.toInt(), // red
+            0xFFFF8000.toInt(), // amber
+            0xFF8000FF.toInt(), // purple
+            0xFF00C0C0.toInt(), // cyan
+            0xFFFFFFFF.toInt(), // white
+        )
+    }
+}
