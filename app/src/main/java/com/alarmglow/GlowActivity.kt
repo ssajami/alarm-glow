@@ -12,7 +12,11 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.graphics.Color
 import android.util.Log
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -65,10 +69,13 @@ class GlowActivity : Activity() {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
 
+        // Black root (AMOLED: black pixels are off) holding the coloured view: full screen or a thin edge line.
+        val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
         view = View(this)
-        setContentView(view)
+        root.addView(view)
+        setContentView(root)
         // Taps are swallowed; holding 2 s dismisses (platform long-press is only ~0.5 s).
-        view.setOnTouchListener { _, e ->
+        root.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> h.postDelayed(dismiss, 2000)
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> h.removeCallbacks(dismiss)
@@ -113,6 +120,11 @@ class GlowActivity : Activity() {
         if (now >= endAt) { end("time up"); return }
         val p = Prefs(this)
         view.setBackgroundColor(Glow.dim(if (now < stage2At) p.color1 else p.color2, p.strength))
+        view.layoutParams = if (p.style == 0) FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)
+        else FrameLayout.LayoutParams(dp(8), MATCH_PARENT, if (p.style == 1) Gravity.START else Gravity.END).apply {
+            // Shift the line 0-3 px each minute so the same OLED pixels don't wear out every morning.
+            val shift = ((now / MIN) % 4).toInt(); if (p.style == 1) leftMargin = shift else rightMargin = shift
+        }
         // Per-window brightness override; ignores the system slider / auto-brightness.
         window.attributes = window.attributes.apply { screenBrightness = Glow.brightness(p.strength) }
         val next = listOf(30_000L, stage2At - now, endAt - now).filter { it > 0 }.min()
@@ -134,6 +146,8 @@ class GlowActivity : Activity() {
         if (hasFocus) hideSystemBars()
         else if (pastGrace()) h.postDelayed({ if (!hasWindowFocus()) end("focus lost") }, 1500)
     }
+
+    private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     private fun pastGrace() = System.currentTimeMillis() - createdAt > 5000
 

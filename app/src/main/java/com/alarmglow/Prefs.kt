@@ -27,6 +27,11 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("handled", 0L)
         set(v) = sp.edit().putLong("handled", v).apply()
 
+    /** 0 = full screen, 1 = line on left edge, 2 = line on right edge. */
+    var style: Int
+        get() = sp.getInt("style", 2)
+        set(v) = sp.edit().putInt("style", v).apply()
+
     /** Event trace of the last glow session, for diagnosing early exits. */
     var lastTrace: String
         get() = sp.getString("trace", "") ?: ""

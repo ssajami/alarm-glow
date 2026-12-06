@@ -105,5 +105,7 @@ The ✓ status of the three Xiaomi items comes from MIUI's private app-ops and i
 - **Glow strength:** from 1 to 50 the slider raises the colour level, with the screen at its
   minimum 1% brightness. From 51 to 100 the colour is full and screen brightness rises from 1%
   to 50%. Use **Preview now** to tune it while the phone is unlocked.
+- **Shape:** full screen, or an 8 dp line on the left or right edge (default: right). The line
+  moves by 0-3 px each minute so the same OLED pixels don't wear out every morning.
 - **Diagnosis:** the main screen shows a timed log of the last glow session and the reason it
   ended. A normal test ends with `END: time up` at about 120 s.

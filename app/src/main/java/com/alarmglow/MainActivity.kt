@@ -24,6 +24,8 @@ import android.view.View
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
@@ -47,6 +49,16 @@ class MainActivity : Activity() {
 
         root.addView(header("Stage 1 colour")); root.addView(swatches({ p.color1 }) { p.color1 = it })
         root.addView(header("Stage 2 colour")); root.addView(swatches({ p.color2 }) { p.color2 = it })
+
+        root.addView(header("Shape"))
+        root.addView(RadioGroup(this).apply {
+            orientation = RadioGroup.HORIZONTAL
+            listOf("Full screen", "Left edge line", "Right edge line").forEachIndexed { i, label ->
+                addView(RadioButton(context).apply { id = 100 + i; text = label })
+            }
+            check(100 + p.style)
+            setOnCheckedChangeListener { _, id -> p.style = id - 100 }
+        })
 
         val strengthLabel = header("Glow strength: ${p.strength}%")
         root.addView(strengthLabel)
