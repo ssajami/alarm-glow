@@ -113,17 +113,7 @@ class MainActivity : Activity() {
             append("Morning alarm: ${Glow.fmt(this@MainActivity, t)}")
             append("\nGlow: ${Glow.fmt(this@MainActivity, t - p.stage1Min * MIN)}, stage 2 from ${Glow.fmt(this@MainActivity, t - p.stage2Min * MIN)}")
             append("\n…only if the Clock app has an alarm then (checked at glow start).")
-            val ac = getSystemService(AlarmManager::class.java).nextAlarmClock
-            append("\n\nClock app reports next: " + (ac?.let { Glow.fmt(this@MainActivity, it.triggerTime) } ?: "none"))
-            ac?.showIntent?.creatorPackage?.let { append(" ($it)") }
-            append("\n(MIUI reports checkpoints 1 h / 15 min early; that's expected.)")
         }
-        // Diagnostics for the "alarm shown 1 h early" question.
-        status.append("\n\nNow: ${Glow.fmt(this, System.currentTimeMillis())} (${java.util.TimeZone.getDefault().id})")
-        Settings.System.getString(contentResolver, "next_alarm_formatted")?.takeIf { it.isNotBlank() }
-            ?.let { status.append("\nClock app's own text: $it") }
-        if (p.alarmLog.isNotEmpty()) status.append("\nNext-alarm history:\n" + p.alarmLog)
-        if (p.lastTrace.isNotEmpty()) status.append("\n\nLast glow session:\n" + p.lastTrace.trim())
 
         val nm = getSystemService(NotificationManager::class.java)
         val pkgUri = Uri.parse("package:$packageName")

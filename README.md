@@ -29,6 +29,11 @@ echo "sdk.dir=$HOME/Android/Sdk" > local.properties   # or export ANDROID_HOME
 # → app/build/outputs/apk/debug/app-debug.apk
 ```
 
+**Signing:** debug builds are signed with `keystore/debug.keystore`, which is committed to the
+repo. That way an APK built on any machine installs over the existing app, keeping its settings
+and permissions. It's a debug key for a private, sideloaded app, so anyone with access to this
+repo could sign an update for it.
+
 ## Install (USB)
 
 1. On the phone, go to **Settings → About phone** and tap **OS version** 7 times to enable
@@ -112,9 +117,6 @@ The ✓ status of the three Xiaomi items comes from MIUI's private app-ops and i
 - **Glow strength:** from 1 to 50 the slider raises the colour level, with the screen at its
   minimum 1% brightness. From 51 to 100 the colour is full and screen brightness rises from 1%
   to 50%. Use **Preview now** to tune it while the phone is unlocked.
-- **Next-alarm history:** the main screen lists each "next alarm" value Android reported, with
-  the time it was seen. It's useful for checking the Clock app's checkpoints.
 - **Shape:** full screen, or an 8 dp line on the left or right edge (default: right). The line
   moves by 0-3 px each minute so the same OLED pixels don't wear out every morning.
-- **Diagnosis:** the main screen shows a timed log of the last glow session and the reason it
-  ended. A normal test ends with `END: time up` at about 120 s.
+- **Logs:** glow lifecycle events go to logcat. Run `adb logcat -s AlarmGlow` to see them.

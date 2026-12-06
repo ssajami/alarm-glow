@@ -14,6 +14,16 @@ android {
         versionCode = 1
         versionName = "1.0"
     }
+    // Fixed debug key committed to the repo, so APKs built on any machine install over each other
+    // (otherwise every machine's random debug key forces an uninstall and a redo of the permissions).
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

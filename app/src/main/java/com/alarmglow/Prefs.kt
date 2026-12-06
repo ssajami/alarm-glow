@@ -37,16 +37,6 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("morning", 5 * 60 + 15)
         set(v) = sp.edit().putInt("morning", v).apply()
 
-    /** Diagnostic: recent changes of the system's next-alarm value ("seen at → next alarm"). */
-    var alarmLog: String
-        get() = sp.getString("alarmLog", "") ?: ""
-        set(v) = sp.edit().putString("alarmLog", v).apply()
-
-    /** Event trace of the last glow session, for diagnosing early exits. */
-    var lastTrace: String
-        get() = sp.getString("trace", "") ?: ""
-        set(v) = sp.edit().putString("trace", v).apply()
-
     companion object {
         val PRESETS = intArrayOf(
             0xFF0040FF.toInt(), // blue

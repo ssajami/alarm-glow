@@ -41,7 +41,6 @@ object Glow {
 
         val p = Prefs(ctx)
         val now = System.currentTimeMillis()
-        am.nextAlarmClock?.let { logAlarm(ctx, p, now, it.triggerTime) }
 
         val alarmAt = nextMorning(p, now)
         val startAt = alarmAt - p.stage1Min * MIN
@@ -70,14 +69,6 @@ object Glow {
     fun confirmed(ctx: Context, alarmAt: Long): Boolean {
         val t = ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime ?: return false
         return t in (alarmAt - 2 * 60 * MIN)..(alarmAt + MIN)
-    }
-
-    /** Record each new next-alarm value, to see if/when the Clock app re-registers it. */
-    private fun logAlarm(ctx: Context, p: Prefs, now: Long, alarmAt: Long) {
-        val log = p.alarmLog.lines().filter { it.isNotBlank() }
-        val entry = "→ next " + fmt(ctx, alarmAt)
-        if (log.lastOrNull()?.endsWith(entry) == true) return
-        p.alarmLog = (log + "${fmt(ctx, now)} $entry").takeLast(8).joinToString("\n")
     }
 
     fun scheduleTest(ctx: Context) {

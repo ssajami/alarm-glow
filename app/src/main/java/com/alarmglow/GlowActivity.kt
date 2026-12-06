@@ -35,13 +35,8 @@ class GlowActivity : Activity() {
     private val tick = Runnable { update() }
     private val dismiss = Runnable { end("held 2 s") }
 
-    // Diagnostic trace of this session (events with seconds since start), shown on the main screen.
-    private val trace = StringBuilder()
-    private fun log(e: String) {
-        trace.append(String.format("%.1fs %s\n", (System.currentTimeMillis() - createdAt) / 1000.0, e))
-        Log.d("AlarmGlow", e)
-        Prefs(this).lastTrace = trace.toString()
-    }
+    // Lifecycle events go to logcat only: adb logcat -s AlarmGlow
+    private fun log(e: String) = Log.d("AlarmGlow", e)
     private fun end(reason: String) { log("END: $reason"); finish() }
 
     /**
