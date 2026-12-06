@@ -44,10 +44,16 @@ class GlowActivity : Activity() {
     }
     private fun end(reason: String) { log("END: $reason"); finish() }
 
-    /** Fires when the Clock alarm rings (it's no longer "next"), is snoozed, edited or deleted. */
+    /**
+     * Next-alarm changed. MIUI's Clock changes it at its own checkpoints (−15 min) too, so only end
+     * when no alarm for this morning remains: it rang (next is tomorrow), was snoozed or turned off.
+     * Re-check after 2 s in case the Clock unregisters and re-registers in two steps.
+     */
     private val alarmChanged = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (!test && getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime != alarmAt) end("next alarm changed (ringing/edited)")
+            if (test) return
+            log("next alarm changed")
+            h.postDelayed({ if (!Glow.confirmed(this@GlowActivity, alarmAt)) end("Clock alarm rang / snoozed / turned off") }, 2000)
         }
     }
 

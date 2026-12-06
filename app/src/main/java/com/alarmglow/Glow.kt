@@ -15,6 +15,7 @@ import android.text.format.DateFormat
 import java.util.Date
 
 const val MIN = 60_000L
+const val DAY = 24 * 60 * MIN
 
 /** Scheduling and session start. All entry points funnel into [reschedule]. */
 object Glow {
@@ -25,9 +26,13 @@ object Glow {
     private const val CHANNEL = "glow"
 
     /**
-     * Re-read the system's next alarm and arm our own trigger [stage1Min] before it.
+     * Why a fixed time instead of getNextAlarmClock()'s value: MIUI's Clock app registers
+     * intermediate checkpoints (alarm − 1 h, alarm − 15 min) as its "alarm clock", so the system's
+     * next-alarm time is only the real one from 15 min before. We therefore take the time from the
+     * user and use the Clock app only to confirm an alarm exists that morning (none → no glow).
+     *
      * We deliberately use setExactAndAllowWhileIdle(), NOT setAlarmClock(): an alarm-clock
-     * alarm would itself become getNextAlarmClock() and we'd chase our own tail.
+     * alarm would itself become getNextAlarmClock().
      */
     fun reschedule(ctx: Context) {
         val am = ctx.getSystemService(AlarmManager::class.java)
@@ -35,26 +40,36 @@ object Glow {
         am.cancel(pi)
 
         val p = Prefs(ctx)
-        val alarmAt = am.nextAlarmClock?.triggerTime ?: return
         val now = System.currentTimeMillis()
-        logAlarm(ctx, p, now, alarmAt)
-        if (!inWindow(p, alarmAt)) return // not the morning alarm: ignore it
-        val window = p.stage1Min * MIN
-        if (alarmAt <= now) return
-        // Already glowed for this alarm, or for one just before it (e.g. a snooze re-registers the
-        // alarm a few minutes later) — don't wake the screen again.
-        if (alarmAt - p.handledAlarmAt in 0..window) return
+        am.nextAlarmClock?.let { logAlarm(ctx, p, now, it.triggerTime) }
 
-        val startAt = alarmAt - window
-        if (startAt <= now) start(ctx, alarmAt, alarmAt - p.stage2Min * MIN, test = false)
-        else setExact(am, startAt, pi)
+        val alarmAt = nextMorning(p, now)
+        val startAt = alarmAt - p.stage1Min * MIN
+        if (startAt > now) { setExact(am, startAt, pi); return }
+        // Inside the glow period now (trigger fired, app opened, alarm edited, reboot…).
+        if (confirmed(ctx, alarmAt)) start(ctx, alarmAt, alarmAt - p.stage2Min * MIN, test = false)
+        else setExact(am, alarmAt + DAY - p.stage1Min * MIN, pi) // no alarm today: check tomorrow
+        // (If an alarm is set later inside the period, NEXT_ALARM_CLOCK_CHANGED brings us back here.)
     }
 
-    fun inWindow(p: Prefs, t: Long): Boolean {
-        val c = java.util.Calendar.getInstance().apply { timeInMillis = t }
-        val m = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
-        return if (p.windowStart <= p.windowEnd) m in p.windowStart..p.windowEnd
-        else m >= p.windowStart || m <= p.windowEnd // window crossing midnight
+    /** Next morning-alarm occurrence whose glow isn't over or already handled. */
+    fun nextMorning(p: Prefs, now: Long): Long {
+        val c = java.util.Calendar.getInstance().apply {
+            timeInMillis = now
+            set(java.util.Calendar.HOUR_OF_DAY, p.morningTime / 60); set(java.util.Calendar.MINUTE, p.morningTime % 60)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }
+        while (c.timeInMillis + MIN <= now || c.timeInMillis == p.handledAlarmAt) c.add(java.util.Calendar.DAY_OF_YEAR, 1)
+        return c.timeInMillis // Calendar.add keeps wall-clock time across DST changes
+    }
+
+    /**
+     * Does the Clock app have an alarm for this morning? Its reported time may be a checkpoint up
+     * to ~1 h early, so accept anything from 2 h before up to the alarm itself (+1 min).
+     */
+    fun confirmed(ctx: Context, alarmAt: Long): Boolean {
+        val t = ctx.getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime ?: return false
+        return t in (alarmAt - 2 * 60 * MIN)..(alarmAt + MIN)
     }
 
     /** Record each new next-alarm value, to see if/when the Clock app re-registers it. */
@@ -70,7 +85,7 @@ object Glow {
             System.currentTimeMillis() + MIN, triggerPi(ctx, test = true))
     }
 
-    /** Our trigger fired. Test: 1 min stage 1 + 1 min stage 2. Real: re-derive from the live alarm. */
+    /** Our trigger fired. Test: 1 min stage 1 + 1 min stage 2. Real: reschedule() starts it if confirmed. */
     fun onTrigger(ctx: Context, test: Boolean) {
         if (test) {
             val now = System.currentTimeMillis()

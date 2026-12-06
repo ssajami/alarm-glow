@@ -32,13 +32,10 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("style", 2)
         set(v) = sp.edit().putInt("style", v).apply()
 
-    /** Only glow for alarms whose time of day is in [windowStart, windowEnd] (minutes after midnight). */
-    var windowStart: Int
-        get() = sp.getInt("winStart", 4 * 60 + 30)
-        set(v) = sp.edit().putInt("winStart", v).apply()
-    var windowEnd: Int
-        get() = sp.getInt("winEnd", 9 * 60)
-        set(v) = sp.edit().putInt("winEnd", v).apply()
+    /** The morning alarm time (minutes after midnight), entered by the user. See Glow.reschedule. */
+    var morningTime: Int
+        get() = sp.getInt("morning", 5 * 60 + 15)
+        set(v) = sp.edit().putInt("morning", v).apply()
 
     /** Diagnostic: recent changes of the system's next-alarm value ("seen at → next alarm"). */
     var alarmLog: String

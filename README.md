@@ -4,11 +4,19 @@ A small Android app. About 30 min before your next Clock-app alarm, it wakes the
 very faint solid colour (blue). About 15 min before, it switches to a second colour (green).
 It makes no sound, no vibration, and needs no daily interaction.
 
-How it works: `AlarmManager.getNextAlarmClock()` gives the next alarm. The app sets its own
-trigger with `setExactAndAllowWhileIdle()` (never `setAlarmClock()`, which would make the app's
-own trigger the "next alarm"). At the trigger it posts a silent notification with a full-screen
-intent. That notification opens `GlowActivity`, which shows the colour over the lock screen at
-1% brightness.
+How it works: you enter your morning alarm time once, e.g. 05:15. The app sets its own trigger
+for 30 min before it with `setExactAndAllowWhileIdle()`. It never uses `setAlarmClock()`, which
+would make its own trigger the "next alarm". At the trigger it checks that the Clock app really
+has an alarm that morning, using `AlarmManager.getNextAlarmClock()`. If not, for example on a
+weekend with the alarm off, nothing happens. If there is one, it posts a silent notification with
+a full-screen intent. That notification opens `GlowActivity`, which shows the colour over the
+lock screen.
+
+**Why the time is entered by hand:** on MIUI/HyperOS, the Clock app reports intermediate
+checkpoints as its "next alarm": 1 h before the alarm, then 15 min before. The real time only
+appears from 15 min before. That's too late for a 30-min glow, so the reported time is used only
+as a yes/no check: is any alarm reported between 2 h before the morning time and the time itself?
+If you change your alarm time in the Clock app, change it in Alarm Glow too.
 
 ## Build
 
@@ -66,9 +74,10 @@ The ✓ status of the three Xiaomi items comes from MIUI's private app-ops and i
 1. **Quick test:** tap **Test in 1 minute**, lock the phone and wait. After ~1 min the screen
    should show stage 1 colour for 1 min, then stage 2 colour for 1 min, then turn off.
    Holding a finger on the screen for 2 s dismisses it.
-2. **Real test:** in the Clock app, set an alarm 32 min ahead. Open Alarm Glow and check
-   "Glow starts" shows a time ~2 min from now. Lock the phone and wait. The blue glow should
-   start at T−30, turn green at T−15, and close when the alarm rings.
+2. **Real test:** in the Clock app, set an alarm 32 min ahead. In Alarm Glow, set the morning
+   alarm time to the same time and check "Glow" shows a time ~2 min from now. Lock the phone and
+   wait. The blue glow should start at T−30, turn green at T−15 and stay on through the 15-min
+   checkpoint, then close when the alarm rings. Afterwards, set the morning time back.
 3. **Doze test** (phone on USB, screen off):
    ```bash
    adb shell dumpsys deviceidle force-idle        # enter Doze immediately
@@ -86,30 +95,25 @@ The ✓ status of the three Xiaomi items comes from MIUI's private app-ops and i
 ## Behaviour notes / known limits
 
 - **Rescheduling** happens when the next alarm changes, on boot, on app update, on time or
-  timezone change, when you open the app, and after each glow ends. If the start time has
-  already passed but the alarm hasn't, the glow starts at once. This includes opening the app
-  20 min before an alarm.
-- **Once per alarm:** after a glow ends (dismissed, alarm rang, screen turned off), it won't
-  start again for that alarm. It also won't start for an alarm within the stage-1 window after
-  it, so snoozing doesn't wake the screen again.
+  timezone change, when you open the app, and after each glow ends. If you're already inside the
+  glow period and an alarm is confirmed, the glow starts at once.
+- **Once per morning:** after a glow ends (dismissed, alarm rang, screen turned off), it won't
+  start again that morning.
 - **How the glow ends:**
-  - The Clock alarm rings. The system's "next alarm" changes and the glow closes.
+  - The Clock alarm rings, is snoozed or is turned off, so no alarm for that morning remains.
+    The 15-min checkpoint change doesn't end it.
   - The activity is covered or the screen is turned off.
-  - A safety stop at alarm time + 1 min.
+  - A safety stop at the morning time + 1 min.
   - A 2-second hold on the screen.
-  - Pressing power ends the glow for that alarm.
-- **Other apps' alarms:** `getNextAlarmClock()` includes any app that uses `setAlarmClock`,
-  such as some calendar or sleep apps. The main screen shows which app set the detected alarm.
+- **Other apps' alarms:** the confirmation check accepts any app's `setAlarmClock` alarm in the
+  2 h before your morning time, such as some calendar or sleep apps.
 - **After a reboot:** the trigger is only re-armed after you first unlock, because
   `BOOT_COMPLETED` arrives after unlock.
 - **Glow strength:** from 1 to 50 the slider raises the colour level, with the screen at its
   minimum 1% brightness. From 51 to 100 the colour is full and screen brightness rises from 1%
   to 50%. Use **Preview now** to tune it while the phone is unlocked.
-- **Morning window:** the app only glows for alarms whose time falls inside this window
-  (default 04:30–09:00). Any other alarm is ignored, and the app moves on to the morning alarm
-  once that one has passed.
-- **Next-alarm history:** the main screen lists each new "next alarm" value Android reported,
-  with the time it was seen. This shows whether the Clock app registers alarms early.
+- **Next-alarm history:** the main screen lists each "next alarm" value Android reported, with
+  the time it was seen. It's useful for checking the Clock app's checkpoints.
 - **Shape:** full screen, or an 8 dp line on the left or right edge (default: right). The line
   moves by 0-3 px each minute so the same OLED pixels don't wear out every morning.
 - **Diagnosis:** the main screen shows a timed log of the last glow session and the reason it

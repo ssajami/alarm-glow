@@ -47,9 +47,8 @@ class MainActivity : Activity() {
         root.addView(numberRow("Stage 1 starts", p.stage1Min) { p.stage1Min = it })
         root.addView(numberRow("Stage 2 starts", p.stage2Min) { p.stage2Min = it })
 
-        root.addView(header("Morning window (only alarms between these times)"))
-        root.addView(timeRow("From", p.windowStart) { p.windowStart = it })
-        root.addView(timeRow("To", p.windowEnd) { p.windowEnd = it })
+        root.addView(header("Morning alarm"))
+        root.addView(timeRow("Alarm time (same as in Clock)", p.morningTime) { p.morningTime = it })
 
         root.addView(header("Stage 1 colour")); root.addView(swatches({ p.color1 }) { p.color1 = it })
         root.addView(header("Stage 2 colour")); root.addView(swatches({ p.color2 }) { p.color2 = it })
@@ -108,15 +107,16 @@ class MainActivity : Activity() {
     }
 
     private fun refresh() {
-        val ac = getSystemService(AlarmManager::class.java).nextAlarmClock
-        status.text = if (ac == null) "No upcoming alarm found.\nSet one in the Clock app." else buildString {
-            val t = ac.triggerTime
-            append("Next alarm: ${Glow.fmt(this@MainActivity, t)}")
-            ac.showIntent?.creatorPackage?.let { append("\n(set by $it)") }
-            append("\nGlow starts: ${Glow.fmt(this@MainActivity, t - p.stage1Min * MIN)}")
-            append("\nStage 2 from: ${Glow.fmt(this@MainActivity, t - p.stage2Min * MIN)}")
-            if (!Glow.inWindow(p, t)) append("\nOutside morning window: no glow for this one.")
-            if (t - p.handledAlarmAt in 0..p.stage1Min * MIN) append("\nAlready shown/dismissed for this alarm.")
+        val now = System.currentTimeMillis()
+        val t = Glow.nextMorning(p, now)
+        status.text = buildString {
+            append("Morning alarm: ${Glow.fmt(this@MainActivity, t)}")
+            append("\nGlow: ${Glow.fmt(this@MainActivity, t - p.stage1Min * MIN)}, stage 2 from ${Glow.fmt(this@MainActivity, t - p.stage2Min * MIN)}")
+            append("\n…only if the Clock app has an alarm then (checked at glow start).")
+            val ac = getSystemService(AlarmManager::class.java).nextAlarmClock
+            append("\n\nClock app reports next: " + (ac?.let { Glow.fmt(this@MainActivity, it.triggerTime) } ?: "none"))
+            ac?.showIntent?.creatorPackage?.let { append(" ($it)") }
+            append("\n(MIUI reports checkpoints 1 h / 15 min early; that's expected.)")
         }
         // Diagnostics for the "alarm shown 1 h early" question.
         status.append("\n\nNow: ${Glow.fmt(this, System.currentTimeMillis())} (${java.util.TimeZone.getDefault().id})")
