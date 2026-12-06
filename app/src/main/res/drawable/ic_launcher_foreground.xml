@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Crescent moon + a glowing edge line fading blue→green (the app's two stages). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- stars -->
+    <path android:fillColor="#C9D4FF" android:fillAlpha="0.7" android:pathData="M31.6,70a1.4,1.4 0 1,0 2.8,0a1.4,1.4 0 1,0 -2.8,0z" />
+    <path android:fillColor="#C9D4FF" android:fillAlpha="0.5" android:pathData="M45.9,76a1.1,1.1 0 1,0 2.2,0a1.1,1.1 0 1,0 -2.2,0z" />
+    <path android:fillColor="#C9D4FF" android:fillAlpha="0.6" android:pathData="M52.8,32a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0z" />
+    <!-- halo -->
+    <path android:pathData="M45,54a24,24 0 1,0 48,0a24,24 0 1,0 -48,0z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="69" android:centerY="54"
+                android:gradientRadius="24"
+                android:startColor="#993FB8D8" android:endColor="#003FB8D8" />
+        </aapt:attr>
+    </path>
+    <!-- glow line -->
+    <path android:pathData="M65,33 a4,4 0 0,1 8,0 v42 a4,4 0 0,1 -8,0 z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="29"
+                android:endX="0" android:endY="79"
+                android:startColor="#4C8DFF" android:endColor="#2EE6A0" />
+        </aapt:attr>
+    </path>
+    <!-- crescent moon -->
+    <path android:fillColor="#E8ECFF" android:pathData="M54.18,54.72 A14,14 0 1,1 38.98,36.15 A12,12 0 0,0 54.18,54.72 Z" />
+</vector>

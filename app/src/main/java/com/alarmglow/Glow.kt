@@ -121,7 +121,7 @@ object Glow {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
         val n = Notification.Builder(ctx, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(if (test) "Alarm glow (test)" else "Alarm glow")
             .setContentText("Alarm at " + fmt(ctx, alarmAt))
             .setCategory(Notification.CATEGORY_ALARM)

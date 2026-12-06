@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Status-bar icon: same moon + line, cropped to the artwork. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="-22" android:translateY="-26">
+        <path android:fillColor="#FFFFFF" android:pathData="M65,33 a4,4 0 0,1 8,0 v42 a4,4 0 0,1 -8,0 z" />
+        <path android:fillColor="#FFFFFF" android:pathData="M54.18,54.72 A14,14 0 1,1 38.98,36.15 A12,12 0 0,0 54.18,54.72 Z" />
+    </group>
+</vector>
