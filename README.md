@@ -105,6 +105,11 @@ The ✓ status of the three Xiaomi items comes from MIUI's private app-ops and i
 - **Glow strength:** from 1 to 50 the slider raises the colour level, with the screen at its
   minimum 1% brightness. From 51 to 100 the colour is full and screen brightness rises from 1%
   to 50%. Use **Preview now** to tune it while the phone is unlocked.
+- **Morning window:** the app only glows for alarms whose time falls inside this window
+  (default 04:30–09:00). Any other alarm is ignored, and the app moves on to the morning alarm
+  once that one has passed.
+- **Next-alarm history:** the main screen lists each new "next alarm" value Android reported,
+  with the time it was seen. This shows whether the Clock app registers alarms early.
 - **Shape:** full screen, or an 8 dp line on the left or right edge (default: right). The line
   moves by 0-3 px each minute so the same OLED pixels don't wear out every morning.
 - **Diagnosis:** the main screen shows a timed log of the last glow session and the reason it

@@ -32,6 +32,19 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("style", 2)
         set(v) = sp.edit().putInt("style", v).apply()
 
+    /** Only glow for alarms whose time of day is in [windowStart, windowEnd] (minutes after midnight). */
+    var windowStart: Int
+        get() = sp.getInt("winStart", 4 * 60 + 30)
+        set(v) = sp.edit().putInt("winStart", v).apply()
+    var windowEnd: Int
+        get() = sp.getInt("winEnd", 9 * 60)
+        set(v) = sp.edit().putInt("winEnd", v).apply()
+
+    /** Diagnostic: recent changes of the system's next-alarm value ("seen at → next alarm"). */
+    var alarmLog: String
+        get() = sp.getString("alarmLog", "") ?: ""
+        set(v) = sp.edit().putString("alarmLog", v).apply()
+
     /** Event trace of the last glow session, for diagnosing early exits. */
     var lastTrace: String
         get() = sp.getString("trace", "") ?: ""

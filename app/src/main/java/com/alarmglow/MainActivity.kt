@@ -47,6 +47,10 @@ class MainActivity : Activity() {
         root.addView(numberRow("Stage 1 starts", p.stage1Min) { p.stage1Min = it })
         root.addView(numberRow("Stage 2 starts", p.stage2Min) { p.stage2Min = it })
 
+        root.addView(header("Morning window (only alarms between these times)"))
+        root.addView(timeRow("From", p.windowStart) { p.windowStart = it })
+        root.addView(timeRow("To", p.windowEnd) { p.windowEnd = it })
+
         root.addView(header("Stage 1 colour")); root.addView(swatches({ p.color1 }) { p.color1 = it })
         root.addView(header("Stage 2 colour")); root.addView(swatches({ p.color2 }) { p.color2 = it })
 
@@ -111,8 +115,14 @@ class MainActivity : Activity() {
             ac.showIntent?.creatorPackage?.let { append("\n(set by $it)") }
             append("\nGlow starts: ${Glow.fmt(this@MainActivity, t - p.stage1Min * MIN)}")
             append("\nStage 2 from: ${Glow.fmt(this@MainActivity, t - p.stage2Min * MIN)}")
+            if (!Glow.inWindow(p, t)) append("\nOutside morning window: no glow for this one.")
             if (t - p.handledAlarmAt in 0..p.stage1Min * MIN) append("\nAlready shown/dismissed for this alarm.")
         }
+        // Diagnostics for the "alarm shown 1 h early" question.
+        status.append("\n\nNow: ${Glow.fmt(this, System.currentTimeMillis())} (${java.util.TimeZone.getDefault().id})")
+        Settings.System.getString(contentResolver, "next_alarm_formatted")?.takeIf { it.isNotBlank() }
+            ?.let { status.append("\nClock app's own text: $it") }
+        if (p.alarmLog.isNotEmpty()) status.append("\nNext-alarm history:\n" + p.alarmLog)
         if (p.lastTrace.isNotEmpty()) status.append("\n\nLast glow session:\n" + p.lastTrace.trim())
 
         val nm = getSystemService(NotificationManager::class.java)
@@ -210,6 +220,26 @@ class MainActivity : Activity() {
     }
 
     /** Row of preset colour squares; the selected one gets a thick black border. */
+    /** "HH:mm" field; saved when it parses. */
+    private fun timeRow(label: String, value: Int, save: (Int) -> Unit) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        addView(TextView(context).apply { text = label }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(EditText(context).apply {
+            inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME
+            setText(String.format("%02d:%02d", value / 60, value % 60)); minEms = 3
+            addTextChangedListener(object : TextWatcher {
+                override fun afterTextChanged(s: Editable) {
+                    val m = Regex("""^(\d{1,2}):(\d{2})$""").find(s.toString().trim()) ?: return
+                    val (h, mi) = m.destructured
+                    if (h.toInt() > 23 || mi.toInt() > 59) return
+                    save(h.toInt() * 60 + mi.toInt()); Glow.reschedule(this@MainActivity); refresh()
+                }
+                override fun beforeTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+            })
+        })
+    }
+
     private fun swatches(get: () -> Int, set: (Int) -> Unit): LinearLayout = LinearLayout(this).apply {
         tag = get
         for (c in Prefs.PRESETS) addView(View(context).apply {

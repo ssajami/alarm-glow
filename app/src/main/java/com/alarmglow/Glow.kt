@@ -37,6 +37,8 @@ object Glow {
         val p = Prefs(ctx)
         val alarmAt = am.nextAlarmClock?.triggerTime ?: return
         val now = System.currentTimeMillis()
+        logAlarm(ctx, p, now, alarmAt)
+        if (!inWindow(p, alarmAt)) return // not the morning alarm: ignore it
         val window = p.stage1Min * MIN
         if (alarmAt <= now) return
         // Already glowed for this alarm, or for one just before it (e.g. a snooze re-registers the
@@ -46,6 +48,21 @@ object Glow {
         val startAt = alarmAt - window
         if (startAt <= now) start(ctx, alarmAt, alarmAt - p.stage2Min * MIN, test = false)
         else setExact(am, startAt, pi)
+    }
+
+    fun inWindow(p: Prefs, t: Long): Boolean {
+        val c = java.util.Calendar.getInstance().apply { timeInMillis = t }
+        val m = c.get(java.util.Calendar.HOUR_OF_DAY) * 60 + c.get(java.util.Calendar.MINUTE)
+        return if (p.windowStart <= p.windowEnd) m in p.windowStart..p.windowEnd
+        else m >= p.windowStart || m <= p.windowEnd // window crossing midnight
+    }
+
+    /** Record each new next-alarm value, to see if/when the Clock app re-registers it. */
+    private fun logAlarm(ctx: Context, p: Prefs, now: Long, alarmAt: Long) {
+        val log = p.alarmLog.lines().filter { it.isNotBlank() }
+        val entry = "→ next " + fmt(ctx, alarmAt)
+        if (log.lastOrNull()?.endsWith(entry) == true) return
+        p.alarmLog = (log + "${fmt(ctx, now)} $entry").takeLast(8).joinToString("\n")
     }
 
     fun scheduleTest(ctx: Context) {
