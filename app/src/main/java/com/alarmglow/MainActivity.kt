@@ -62,6 +62,13 @@ class MainActivity : Activity() {
         })
 
         root.addView(Button(this).apply {
+            text = "Preview now (2 min, hold 2 s to close)"
+            setOnClickListener {
+                val now = System.currentTimeMillis()
+                startActivity(Glow.glowIntent(this@MainActivity, now + 2 * MIN, now + MIN, test = true))
+            }
+        })
+        root.addView(Button(this).apply {
             text = "Test in 1 minute"
             setOnClickListener {
                 Glow.scheduleTest(this@MainActivity)

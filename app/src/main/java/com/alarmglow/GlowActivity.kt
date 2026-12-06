@@ -36,6 +36,7 @@ class GlowActivity : Activity() {
     private fun log(e: String) {
         trace.append(String.format("%.1fs %s\n", (System.currentTimeMillis() - createdAt) / 1000.0, e))
         Log.d("AlarmGlow", e)
+        Prefs(this).lastTrace = trace.toString()
     }
     private fun end(reason: String) { log("END: $reason"); finish() }
 
@@ -50,7 +51,7 @@ class GlowActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         createdAt = System.currentTimeMillis()
-        log("create")
+        log("create" + if (intent.getBooleanExtra(Glow.EXTRA_TEST, false)) " (test)" else "")
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true) // show over keyguard without unlocking (MIUI also needs "Show on lock screen")
             setTurnScreenOn(true)
@@ -60,7 +61,6 @@ class GlowActivity : Activity() {
         }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         window.attributes = window.attributes.apply {
-            screenBrightness = 0.01f // per-window override; ignores the system brightness/auto setting
             if (Build.VERSION.SDK_INT >= 28)
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
@@ -113,6 +113,8 @@ class GlowActivity : Activity() {
         if (now >= endAt) { end("time up"); return }
         val p = Prefs(this)
         view.setBackgroundColor(Glow.dim(if (now < stage2At) p.color1 else p.color2, p.strength))
+        // Per-window brightness override; ignores the system slider / auto-brightness.
+        window.attributes = window.attributes.apply { screenBrightness = Glow.brightness(p.strength) }
         val next = listOf(30_000L, stage2At - now, endAt - now).filter { it > 0 }.min()
         h.postDelayed(tick, next)
     }
@@ -138,7 +140,6 @@ class GlowActivity : Activity() {
     override fun onDestroy() {
         h.removeCallbacksAndMessages(null)
         log("destroy" + if (isFinishing) "" else " (by system)")
-        Prefs(this).lastTrace = trace.toString()
         unregisterReceiver(alarmChanged)
         getSystemService(NotificationManager::class.java).cancel(Glow.NOTIF_ID)
         if (!test) Prefs(this).handledAlarmAt = alarmAt

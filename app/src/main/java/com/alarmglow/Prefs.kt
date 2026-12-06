@@ -20,7 +20,7 @@ class Prefs(ctx: Context) {
         set(v) = sp.edit().putInt("color2", v).apply()
     /** 1..100 — scales the colour's RGB. Very dim by default (AMOLED: dark pixels emit almost nothing). */
     var strength: Int
-        get() = sp.getInt("strength", 15)
+        get() = sp.getInt("strength", 10)
         set(v) = sp.edit().putInt("strength", v).apply()
     /** Trigger time of the last alarm whose glow already ran / was dismissed. Prevents re-glowing. */
     var handledAlarmAt: Long

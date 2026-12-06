@@ -93,9 +93,7 @@ object Glow {
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             })
 
-        val intent = Intent(ctx, GlowActivity::class.java)
-            .putExtra(EXTRA_ALARM_AT, alarmAt).putExtra(EXTRA_STAGE2_AT, stage2At).putExtra(EXTRA_TEST, test)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = glowIntent(ctx, alarmAt, stage2At, test)
         val pi = PendingIntent.getActivity(ctx, 2, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
@@ -114,8 +112,20 @@ object Glow {
         if (Settings.canDrawOverlays(ctx)) try { ctx.startActivity(intent) } catch (_: Exception) { }
     }
 
+    /**
+     * Strength 1..100 drives two things. 1-50: colour level 2-100% at the minimum 1% screen
+     * brightness. 51-100: full colour, screen brightness rising 1% → 50%. (1% brightness alone
+     * caps the glow at "barely visible" on AMOLED, whatever the colour.)
+     */
+    fun brightness(pct: Int): Float = 0.01f + (pct.coerceIn(50, 100) - 50) / 50f * 0.49f
+
+    fun glowIntent(ctx: Context, alarmAt: Long, stage2At: Long, test: Boolean): Intent =
+        Intent(ctx, GlowActivity::class.java)
+            .putExtra(EXTRA_ALARM_AT, alarmAt).putExtra(EXTRA_STAGE2_AT, stage2At).putExtra(EXTRA_TEST, test)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
     fun dim(color: Int, pct: Int): Int {
-        val f = pct.coerceIn(1, 100) / 100f
+        val f = (pct.coerceIn(1, 50) / 50f)
         return Color.rgb((Color.red(color) * f).toInt(), (Color.green(color) * f).toInt(), (Color.blue(color) * f).toInt())
     }
 

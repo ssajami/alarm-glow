@@ -102,5 +102,8 @@ The ✓ status of the three Xiaomi items comes from MIUI's private app-ops and i
   such as some calendar or sleep apps. The main screen shows which app set the detected alarm.
 - **After a reboot:** the trigger is only re-armed after you first unlock, because
   `BOOT_COMPLETED` arrives after unlock.
-- **Minimum brightness:** on some panels, a very low strength plus 1% brightness renders as
-  pure black. Raise "Glow strength" if the test shows nothing.
+- **Glow strength:** from 1 to 50 the slider raises the colour level, with the screen at its
+  minimum 1% brightness. From 51 to 100 the colour is full and screen brightness rises from 1%
+  to 50%. Use **Preview now** to tune it while the phone is unlocked.
+- **Diagnosis:** the main screen shows a timed log of the last glow session and the reason it
+  ended. A normal test ends with `END: time up` at about 120 s.
