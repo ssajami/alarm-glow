@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowInsets
@@ -28,12 +29,20 @@ class GlowActivity : Activity() {
     private var createdAt = 0L
 
     private val tick = Runnable { update() }
-    private val dismiss = Runnable { finish() }
+    private val dismiss = Runnable { end("held 2 s") }
+
+    // Diagnostic trace of this session (events with seconds since start), shown on the main screen.
+    private val trace = StringBuilder()
+    private fun log(e: String) {
+        trace.append(String.format("%.1fs %s\n", (System.currentTimeMillis() - createdAt) / 1000.0, e))
+        Log.d("AlarmGlow", e)
+    }
+    private fun end(reason: String) { log("END: $reason"); finish() }
 
     /** Fires when the Clock alarm rings (it's no longer "next"), is snoozed, edited or deleted. */
     private val alarmChanged = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
-            if (!test && getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime != alarmAt) finish()
+            if (!test && getSystemService(AlarmManager::class.java).nextAlarmClock?.triggerTime != alarmAt) end("next alarm changed (ringing/edited)")
         }
     }
 
@@ -41,6 +50,7 @@ class GlowActivity : Activity() {
     override fun onCreate(b: Bundle?) {
         super.onCreate(b)
         createdAt = System.currentTimeMillis()
+        log("create")
         if (Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true) // show over keyguard without unlocking (MIUI also needs "Show on lock screen")
             setTurnScreenOn(true)
@@ -89,15 +99,18 @@ class GlowActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        log("resume")
         hideSystemBars()
     }
+
+    override fun onPause() { super.onPause(); log("pause") }
 
     /** Recolour; re-run every 30 s or exactly at the next stage boundary, whichever is first. */
     private fun update() {
         h.removeCallbacks(tick)
         val now = System.currentTimeMillis()
         val endAt = if (test) alarmAt else alarmAt + MIN // +1 min safety in case the ring isn't detected
-        if (now >= endAt) { finish(); return }
+        if (now >= endAt) { end("time up"); return }
         val p = Prefs(this)
         view.setBackgroundColor(Glow.dim(if (now < stage2At) p.color1 else p.color2, p.strength))
         val next = listOf(30_000L, stage2At - now, endAt - now).filter { it > 0 }.min()
@@ -109,19 +122,23 @@ class GlowActivity : Activity() {
     // activity during the keyguard/screen-on transition.
     override fun onStop() {
         super.onStop()
-        if (pastGrace() && !isChangingConfigurations) finish()
+        log("stop")
+        if (pastGrace() && !isChangingConfigurations) end("stopped (covered / screen off)")
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
+        log(if (hasFocus) "focus+" else "focus-")
         if (hasFocus) hideSystemBars()
-        else if (pastGrace()) h.postDelayed({ if (!hasWindowFocus()) finish() }, 1500)
+        else if (pastGrace()) h.postDelayed({ if (!hasWindowFocus()) end("focus lost") }, 1500)
     }
 
     private fun pastGrace() = System.currentTimeMillis() - createdAt > 5000
 
     override fun onDestroy() {
         h.removeCallbacksAndMessages(null)
+        log("destroy" + if (isFinishing) "" else " (by system)")
+        Prefs(this).lastTrace = trace.toString()
         unregisterReceiver(alarmChanged)
         getSystemService(NotificationManager::class.java).cancel(Glow.NOTIF_ID)
         if (!test) Prefs(this).handledAlarmAt = alarmAt

@@ -27,6 +27,11 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("handled", 0L)
         set(v) = sp.edit().putLong("handled", v).apply()
 
+    /** Event trace of the last glow session, for diagnosing early exits. */
+    var lastTrace: String
+        get() = sp.getString("trace", "") ?: ""
+        set(v) = sp.edit().putString("trace", v).apply()
+
     companion object {
         val PRESETS = intArrayOf(
             0xFF0040FF.toInt(), // blue

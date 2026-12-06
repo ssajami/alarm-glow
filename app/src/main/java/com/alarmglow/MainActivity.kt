@@ -94,6 +94,7 @@ class MainActivity : Activity() {
             append("\nStage 2 from: ${Glow.fmt(this@MainActivity, t - p.stage2Min * MIN)}")
             if (t - p.handledAlarmAt in 0..p.stage1Min * MIN) append("\nAlready shown/dismissed for this alarm.")
         }
+        if (p.lastTrace.isNotEmpty()) status.append("\n\nLast glow session:\n" + p.lastTrace.trim())
 
         val nm = getSystemService(NotificationManager::class.java)
         val pkgUri = Uri.parse("package:$packageName")
